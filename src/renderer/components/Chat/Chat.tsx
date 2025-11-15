@@ -24,6 +24,8 @@ const Chat: React.FC<ChatProps> = ({ chatId }) => {
     handleToggleModel,
     handleToggleMessageVisibility,
     generateChatSummary,
+    handleRetryMessage,
+    handleEditMessage,
   } = useChat(chatId);
 
   // Get models and conversation mode from context
@@ -69,6 +71,8 @@ const Chat: React.FC<ChatProps> = ({ chatId }) => {
               streamingMessageIds={streamingMessageIds}
               hiddenMessageIds={hiddenMessageIds}
               onToggleMessageVisibility={handleToggleMessageVisibility}
+              onRetryMessage={handleRetryMessage}
+              onEditMessage={handleEditMessage}
             />
           </div>
           <ChatInput

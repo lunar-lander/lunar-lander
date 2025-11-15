@@ -21,6 +21,8 @@ interface ChatMessageProps {
   isStreaming?: boolean;
   isVisible?: boolean;
   onToggleVisibility?: (messageId: string) => void;
+  onRetry?: (messageId: string) => void;
+  onEdit?: (messageId: string, newContent: string) => void;
 }
 
 const formatTime = (timestamp: number): string => {
@@ -91,9 +93,15 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
   isStreaming = false,
   isVisible = true,
   onToggleVisibility,
+  onRetry,
+  onEdit,
 }) => {
   const { id, sender, content, timestamp } = message;
   const isUser = sender === "user";
+
+  // State for editing
+  const [isEditing, setIsEditing] = React.useState(false);
+  const [editedContent, setEditedContent] = React.useState(content);
 
   // Memoize processed content to avoid re-processing during streaming
   const processedContent = useMemo(() => {
@@ -119,6 +127,29 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
     }
   };
 
+  const handleRetry = () => {
+    if (onRetry) {
+      onRetry(id);
+    }
+  };
+
+  const handleEditClick = () => {
+    setIsEditing(true);
+    setEditedContent(content);
+  };
+
+  const handleEditSave = () => {
+    if (onEdit && editedContent.trim() !== "") {
+      onEdit(id, editedContent);
+      setIsEditing(false);
+    }
+  };
+
+  const handleEditCancel = () => {
+    setIsEditing(false);
+    setEditedContent(content);
+  };
+
   return (
     <div
       className={`${styles.messageContainer} ${styles[sender]} ${
@@ -138,13 +169,35 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
 
       <div className={styles.messageContent}>
         {!isUser && (
+          <>
+            <button
+              className={styles.copyButton}
+              onClick={handleCopyMessage}
+              aria-label="Copy message"
+              title="Copy message"
+            >
+              📋
+            </button>
+            {onRetry && !isStreaming && (
+              <button
+                className={styles.retryButton}
+                onClick={handleRetry}
+                aria-label="Retry"
+                title="Retry this message"
+              >
+                🔄
+              </button>
+            )}
+          </>
+        )}
+        {isUser && onEdit && !isEditing && (
           <button
-            className={styles.copyButton}
-            onClick={handleCopyMessage}
-            aria-label="Copy message"
-            title="Copy message"
+            className={styles.editButton}
+            onClick={handleEditClick}
+            aria-label="Edit message"
+            title="Edit and redo"
           >
-            📋
+            ✏️
           </button>
         )}
         {!isUser && message.modelId && (
@@ -154,31 +207,60 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
         )}
         <span className={styles.timespacer}></span>
         <span className={styles.timestamp}>{formatTime(timestamp)}</span>
-        <div
-          className={`${styles.messageText} ${
-            isStreaming ? styles.streaming : ""
-          }`}
-        >
-          <ReactMarkdown
-            remarkPlugins={[remarkGfm, remarkMath]}
-            rehypePlugins={[
-              rehypeRaw,
-              [rehypeKatex, { throwOnError: false, strict: false }],
-            ]}
-            components={{
-              // Improve paragraph spacing
-              p: ({ node, ...props }) => (
-                <p style={{ marginBottom: "0.6em" }} {...props} />
-              ),
-              // Make lists more readable
-              li: ({ node, ...props }) => (
-                <li style={{ marginBottom: "0.3em" }} {...props} />
-              ),
-            }}
+
+        {isEditing ? (
+          <div className={styles.editContainer}>
+            <textarea
+              className={styles.editTextarea}
+              value={editedContent}
+              onChange={(e) => setEditedContent(e.target.value)}
+              rows={5}
+              autoFocus
+            />
+            <div className={styles.editButtons}>
+              <button
+                className={styles.editSaveButton}
+                onClick={handleEditSave}
+                title="Save and regenerate"
+              >
+                ✓ Save & Redo
+              </button>
+              <button
+                className={styles.editCancelButton}
+                onClick={handleEditCancel}
+                title="Cancel editing"
+              >
+                ✕ Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div
+            className={`${styles.messageText} ${
+              isStreaming ? styles.streaming : ""
+            }`}
           >
-            {processedContent}
-          </ReactMarkdown>
-        </div>
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm, remarkMath]}
+              rehypePlugins={[
+                rehypeRaw,
+                [rehypeKatex, { throwOnError: false, strict: false }],
+              ]}
+              components={{
+                // Improve paragraph spacing
+                p: ({ node, ...props }) => (
+                  <p style={{ marginBottom: "0.6em" }} {...props} />
+                ),
+                // Make lists more readable
+                li: ({ node, ...props }) => (
+                  <li style={{ marginBottom: "0.3em" }} {...props} />
+                ),
+              }}
+            >
+              {processedContent}
+            </ReactMarkdown>
+          </div>
+        )}
       </div>
     </div>
   );

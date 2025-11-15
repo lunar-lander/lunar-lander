@@ -126,6 +126,35 @@ export const useChat = (chatId?: string) => {
     await chatHandler.generateChatSummary(chatId, setSummarizing, isRegeneration);
   };
 
+  const handleRetryMessage = async (messageId: string) => {
+    if (!chatId || !chat) return;
+
+    await chatHandler.retryMessage(
+      chatId,
+      messageId,
+      activeModelIds,
+      1.0, // Default temperature, could be made configurable
+      conversationMode,
+      setIsLoading,
+      setSummarizing
+    );
+  };
+
+  const handleEditMessage = async (messageId: string, newContent: string) => {
+    if (!chatId || !chat) return;
+
+    await chatHandler.editMessage(
+      chatId,
+      messageId,
+      newContent,
+      activeModelIds,
+      1.0, // Default temperature, could be made configurable
+      conversationMode,
+      setIsLoading,
+      setSummarizing
+    );
+  };
+
   return {
     chat,
     activeModelIds,
@@ -137,5 +166,7 @@ export const useChat = (chatId?: string) => {
     handleToggleModel,
     handleToggleMessageVisibility,
     generateChatSummary,
+    handleRetryMessage,
+    handleEditMessage,
   };
 };
