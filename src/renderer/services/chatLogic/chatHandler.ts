@@ -173,6 +173,163 @@ export class ChatHandler {
     }, 500);
   }
 
+  // Retry generating response for a specific assistant message
+  public async retryMessage(
+    chatId: string,
+    messageId: string,
+    modelIds: string[],
+    temperature: number,
+    conversationMode: ConversationModeType,
+    setIsLoading: (loading: boolean) => void,
+    setSummarizing: (summarizing: boolean) => void
+  ) {
+    if (!chatId) return;
+
+    setIsLoading(true);
+
+    try {
+      const chat = this.deps.getChat(chatId);
+      if (!chat) {
+        throw new Error(`Chat with ID ${chatId} not found`);
+      }
+
+      // Find the message to retry
+      const messageIndex = chat.messages.findIndex((m) => m.id === messageId);
+      if (messageIndex === -1) {
+        throw new Error(`Message with ID ${messageId} not found`);
+      }
+
+      // Find the preceding user message
+      let userMessageIndex = -1;
+      for (let i = messageIndex - 1; i >= 0; i--) {
+        if (chat.messages[i].sender === "user") {
+          userMessageIndex = i;
+          break;
+        }
+      }
+
+      if (userMessageIndex === -1) {
+        throw new Error("No user message found before the assistant message");
+      }
+
+      const userMessage = chat.messages[userMessageIndex];
+
+      // Remove all assistant messages after the user message until the next user message
+      const messagesToKeep: ChatMessage[] = [];
+      for (let i = 0; i < chat.messages.length; i++) {
+        if (i <= userMessageIndex) {
+          messagesToKeep.push(chat.messages[i]);
+        } else if (chat.messages[i].sender === "user") {
+          // Stop removing when we hit the next user message
+          messagesToKeep.push(...chat.messages.slice(i));
+          break;
+        }
+        // Skip assistant messages after the user message
+      }
+
+      // Update chat with messages to keep
+      chat.messages = messagesToKeep;
+      this.deps.updateChat(chat);
+
+      // Find active custom config if in custom mode
+      let activeCustomConfig: CustomConfig | null = null;
+      if (conversationMode === ConversationModeType.CUSTOM && this.customConfigs.length > 0) {
+        activeCustomConfig = this.customConfigs[0];
+      }
+
+      // Create handler and resend the message
+      const handler = createChatHandler(
+        conversationMode,
+        this.deps,
+        this.streamHandlers,
+        this.systemPrompt,
+        activeCustomConfig
+      );
+
+      await handler.handleSendMessage(
+        chatId,
+        userMessage.content,
+        modelIds,
+        temperature
+      );
+
+      console.log(`Successfully retried message in chat ${chatId}`);
+    } catch (error) {
+      console.error(`Error retrying message:`, error);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  // Edit a user message and regenerate responses
+  public async editMessage(
+    chatId: string,
+    messageId: string,
+    newContent: string,
+    modelIds: string[],
+    temperature: number,
+    conversationMode: ConversationModeType,
+    setIsLoading: (loading: boolean) => void,
+    setSummarizing: (summarizing: boolean) => void
+  ) {
+    if (!chatId) return;
+
+    setIsLoading(true);
+
+    try {
+      const chat = this.deps.getChat(chatId);
+      if (!chat) {
+        throw new Error(`Chat with ID ${chatId} not found`);
+      }
+
+      // Find the message to edit
+      const messageIndex = chat.messages.findIndex((m) => m.id === messageId);
+      if (messageIndex === -1) {
+        throw new Error(`Message with ID ${messageId} not found`);
+      }
+
+      const message = chat.messages[messageIndex];
+      if (message.sender !== "user") {
+        throw new Error("Can only edit user messages");
+      }
+
+      // Update the message content
+      chat.messages[messageIndex].content = newContent;
+
+      // Remove all messages after the edited message
+      chat.messages = chat.messages.slice(0, messageIndex + 1);
+      this.deps.updateChat(chat);
+
+      // Find active custom config if in custom mode
+      let activeCustomConfig: CustomConfig | null = null;
+      if (conversationMode === ConversationModeType.CUSTOM && this.customConfigs.length > 0) {
+        activeCustomConfig = this.customConfigs[0];
+      }
+
+      // Create handler and resend with new content
+      const handler = createChatHandler(
+        conversationMode,
+        this.deps,
+        this.streamHandlers,
+        this.systemPrompt,
+        activeCustomConfig
+      );
+
+      await handler.handleSendMessage(
+        chatId,
+        newContent,
+        modelIds,
+        temperature
+      );
+
+      console.log(`Successfully edited and regenerated responses in chat ${chatId}`);
+    } catch (error) {
+      console.error(`Error editing message:`, error);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
   // Generate chat summary using the designated summary model
   public async generateChatSummary(chatId: string, setSummarizing: (value: boolean) => void, isRegeneration: boolean = false) {
     console.log(`Attempting to generate summary for chat ${chatId}`);

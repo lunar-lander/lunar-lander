@@ -10,6 +10,8 @@ interface ChatMessagesProps {
   streamingMessageIds?: string[];
   hiddenMessageIds?: string[];
   onToggleMessageVisibility: (messageId: string) => void;
+  onRetryMessage?: (messageId: string) => void;
+  onEditMessage?: (messageId: string, newContent: string) => void;
 }
 
 const ChatMessages: React.FC<ChatMessagesProps> = ({
@@ -18,6 +20,8 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
   streamingMessageIds = [],
   hiddenMessageIds = [],
   onToggleMessageVisibility,
+  onRetryMessage,
+  onEditMessage,
 }) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = useRef<NodeJS.Timeout>();
@@ -74,6 +78,8 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
           isStreaming={streamingMessageIds.includes(message.id)}
           isVisible={!hiddenMessageIds.includes(message.id)}
           onToggleVisibility={onToggleMessageVisibility}
+          onRetry={onRetryMessage}
+          onEdit={onEditMessage}
         />
       ))}
       <div ref={messagesEndRef} className={styles.messagesEnd} />

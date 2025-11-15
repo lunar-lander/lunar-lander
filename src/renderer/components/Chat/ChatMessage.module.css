@@ -459,3 +459,147 @@
 .latexHelperContent a:hover {
   text-decoration: underline;
 }
+
+/* Retry button */
+.retryButton {
+  position: absolute;
+  right: 40px;
+  top: 8px;
+  border: none;
+  background: none;
+  font-size: 14px;
+  cursor: pointer;
+  opacity: 0.4;
+  transition: opacity 0.2s;
+  z-index: 10;
+  border-radius: 4px;
+  padding: 4px;
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.retryButton:hover {
+  opacity: 1;
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+:global(.dark-theme) .retryButton {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+:global(.dark-theme) .retryButton:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Edit button */
+.editButton {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  border: none;
+  background: none;
+  font-size: 14px;
+  cursor: pointer;
+  opacity: 0.4;
+  transition: opacity 0.2s;
+  z-index: 10;
+  border-radius: 4px;
+  padding: 4px;
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.editButton:hover {
+  opacity: 1;
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+:global(.dark-theme) .editButton {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+:global(.dark-theme) .editButton:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Edit container */
+.editContainer {
+  margin-top: 8px;
+  width: 100%;
+}
+
+.editTextarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 14px;
+  resize: vertical;
+  background-color: var(--background);
+  color: var(--text);
+  box-sizing: border-box;
+}
+
+.editTextarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.1);
+}
+
+:global(.dark-theme) .editTextarea {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+:global(.dark-theme) .editTextarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
+}
+
+.editButtons {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  justify-content: flex-end;
+}
+
+.editSaveButton,
+.editCancelButton {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-weight: 500;
+}
+
+.editSaveButton {
+  background-color: var(--primary);
+  color: white;
+}
+
+.editSaveButton:hover {
+  background-color: var(--secondary);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.editCancelButton {
+  background-color: rgba(0, 0, 0, 0.1);
+  color: var(--text);
+}
+
+.editCancelButton:hover {
+  background-color: rgba(0, 0, 0, 0.15);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+:global(.dark-theme) .editCancelButton {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+:global(.dark-theme) .editCancelButton:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+}
