@@ -57,17 +57,17 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: List build output
-        run: ls -lah build/
+        run: |
+          echo "Contents of build directory:"
+          ls -lah build/ || echo "No build directory found"
+          echo "Looking for packages:"
+          find build -type f 2>/dev/null || echo "No files found"
 
       - name: Upload Linux artifacts
         uses: actions/upload-artifact@v4
         with:
           name: linux-packages
-          path: |
-            build/*.AppImage
-            build/*.deb
-            build/*.rpm
-            build/*.tar.gz
+          path: build/
           retention-days: 7
           if-no-files-found: warn
 
@@ -95,16 +95,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: List build output
-        run: dir build\
+        run: |
+          echo "Contents of build directory:"
+          dir build\ || echo "No build directory found"
         shell: cmd
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
           name: windows-packages
-          path: |
-            build/*.exe
-            build/*.zip
+          path: build/
           retention-days: 7
           if-no-files-found: warn
 
@@ -133,15 +133,17 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
       - name: List build output
-        run: ls -lah build/
+        run: |
+          echo "Contents of build directory:"
+          ls -lah build/ || echo "No build directory found"
+          echo "Looking for packages:"
+          find build -type f 2>/dev/null || echo "No files found"
 
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4
         with:
           name: macos-packages
-          path: |
-            build/*.dmg
-            build/*.zip
+          path: build/
           retention-days: 7
           if-no-files-found: warn
 
@@ -162,15 +164,22 @@ jobs:
         with:
           path: artifacts
 
+      - name: Debug artifacts
+        run: |
+          echo "=== Downloaded artifacts structure ==="
+          ls -R artifacts/
+          echo ""
+          echo "=== Finding all package files ==="
+          find artifacts -type f
+
       - name: Organize artifacts
         run: |
           mkdir -p release-files
-          find artifacts -type f \( -name "*.AppImage" -o -name "*.deb" -o -name "*.rpm" -o -name "*.tar.gz" -o -name "*.dmg" -o -name "*.exe" -o -name "*.zip" \) -exec cp {} release-files/ \;
-
-      - name: List release files
-        run: |
-          echo "Release files:"
-          ls -lh release-files/
+          echo "Copying package files to release-files/"
+          find artifacts -type f \( -name "*.AppImage" -o -name "*.deb" -o -name "*.rpm" -o -name "*.tar.gz" -o -name "*.dmg" -o -name "*.exe" -o -name "*.zip" \) -exec cp -v {} release-files/ \;
+          echo ""
+          echo "Files in release-files/:"
+          ls -lh release-files/ || echo "No files copied!"
 
       - name: Generate release tag
         id: tag
@@ -186,7 +195,28 @@ jobs:
             echo "is_prerelease=true" >> $GITHUB_OUTPUT
           fi
 
+      - name: Create tag for nightly builds
+        if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag ${{ steps.tag.outputs.tag_name }}
+          git push origin ${{ steps.tag.outputs.tag_name }}
+
+      - name: Check for release files
+        id: check_files
+        run: |
+          if [ -z "$(ls -A release-files/)" ]; then
+            echo "has_files=false" >> $GITHUB_OUTPUT
+            echo "ERROR: No release files found!"
+            exit 1
+          else
+            echo "has_files=true" >> $GITHUB_OUTPUT
+            echo "Found release files, proceeding with release creation"
+          fi
+
       - name: Create or update release
+        if: steps.check_files.outputs.has_files == 'true'
         uses: softprops/action-gh-release@v1
         with:
           files: release-files/*
