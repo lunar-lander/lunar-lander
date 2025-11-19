@@ -7,6 +7,7 @@
     "dev": "cross-env NODE_ENV=development concurrently \"webpack --config webpack.main.config.js --watch\" \"webpack --config webpack.renderer.config.js --watch\" \"electron dist/main/index.js\"",
     "build": "cross-env NODE_ENV=production webpack --config webpack.main.config.js && webpack --config webpack.renderer.config.js",
     "start": "electron dist/main/index.js",
+    "test": "yarn build",
     "lint": "eslint --ext .ts,.tsx src",
     "typecheck": "tsc --noEmit",
     "prepare": "mkdir -p dist/main dist/renderer",
